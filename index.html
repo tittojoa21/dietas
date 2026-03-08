@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luciana Gala - Plan de Alimentación</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- jsPDF y html2canvas para generar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-apple-alt"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h1>Luciana Gala</h1>
+                        <p>Plan de Alimentación</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="preview-btn" class="btn-secondary">
+                        <i class="fas fa-eye"></i> Vista Previa
+                    </button>
+                    <button id="generate-pdf-btn" class="btn-primary">
+                        <i class="fas fa-file-pdf"></i> Generar PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Contador de comidas -->
+        <div class="quick-stats">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-utensils"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" id="meals-count">0</span>
+                    <span class="stat-label">Comidas</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-week"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" id="days-count">0</span>
+                    <span class="stat-label">Días</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-pills"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" id="supplements-count">0</span>
+                    <span class="stat-label">Suplementos</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor principal de dos columnas -->
+        <div class="plan-container">
+            <!-- Columna izquierda - COMIENZO -->
+            <div class="column-left">
+                <div class="column-header">
+                    <h2><i class="fas fa-play-circle"></i> COMIENZO</h2>
+                    <p class="column-subtitle">Comidas / Días</p>
+                </div>
+                
+                <div class="meals-container" id="meals-container">
+                    <!-- Las comidas se agregarán aquí dinámicamente -->
+                </div>
+                
+                <button id="add-meal-btn" class="btn-primary btn-add">
+                    <i class="fas fa-plus"></i> Agregar Comida
+                </button>
+            </div>
+            
+            <!-- Columna derecha - DIETA -->
+            <div class="column-right">
+                <div class="column-header">
+                    <h2><i class="fas fa-leaf"></i> DIETA</h2>
+                </div>
+                
+                <!-- Sub-columnas de dieta -->
+                <div class="diet-columns">
+                    <!-- Lunes a Viernes -->
+                    <div class="diet-subcolumn">
+                        <div class="subcolumn-header">
+                            <h3><i class="fas fa-calendar-week"></i> Lunes a Viernes</h3>
+                        </div>
+                        <div class="diet-content" id="weekdays-content">
+                            <textarea class="diet-textarea" id="weekdays-text" placeholder="Alimentos para lunes a viernes..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Sábado -->
+                    <div class="diet-subcolumn">
+                        <div class="subcolumn-header">
+                            <h3><i class="fas fa-calendar-day"></i> Sábado</h3>
+                        </div>
+                        <div class="diet-content" id="saturday-content">
+                            <textarea class="diet-textarea" id="saturday-text" placeholder="Alimentos para sábado..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Domingo -->
+                    <div class="diet-subcolumn">
+                        <div class="subcolumn-header">
+                            <h3><i class="fas fa-calendar-day"></i> Domingo</h3>
+                        </div>
+                        <div class="diet-content" id="sunday-content">
+                            <textarea class="diet-textarea" id="sunday-text" placeholder="Alimentos para domingo..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Suplementos -->
+                    <div class="diet-subcolumn">
+                        <div class="subcolumn-header">
+                            <h3><i class="fas fa-pills"></i> Suplementos</h3>
+                        </div>
+                        <div class="diet-content" id="supplements-content">
+                            <textarea class="diet-textarea" id="supplements-text" placeholder="Ej: Proteína, Creatina, Vitaminas..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para agregar/editar comida -->
+        <div id="meal-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-utensils"></i> <span id="meal-modal-title">Nueva Comida</span></h2>
+                    <button id="close-meal-modal" class="modal-close-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="modal-body">
+                    <form id="meal-form" class="modal-form">
+                        <input type="hidden" id="modal-meal-index">
+                        
+                        <div class="form-group">
+                            <label for="meal-name" class="form-label">
+                                <i class="fas fa-utensils"></i> Momento de la Comida
+                            </label>
+                            <select id="meal-name" class="form-select" required>
+                                <option value="">Seleccionar...</option>
+                                <option value="Desayuno">Desayuno</option>
+                                <option value="Media Mañana">Media Mañana</option>
+                                <option value="Almuerzo">Almuerzo</option>
+                                <option value="Merienda">Merienda</option>
+                                <option value="Cena">Cena</option>
+                                <option value="Pre-Entreno">Pre-Entreno</option>
+                                <option value="Post-Entreno">Post-Entreno</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="meal-content" class="form-label">
+                                <i class="fas fa-clipboard-list"></i> Contenido de la Comida
+                            </label>
+                            <textarea id="meal-content" class="form-textarea" rows="5" placeholder="Ej: 2 huevos revueltos, 1 taza de avena, 1 banana..." required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="meal-time" class="form-label">
+                                <i class="fas fa-clock"></i> Horario Sugerido
+                            </label>
+                            <input type="text" id="meal-time" class="form-input" placeholder="Ej: 8:00 AM, 13:00 PM...">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="meal-notes" class="form-label">
+                                <i class="fas fa-sticky-note"></i> Notas Adicionales
+                            </label>
+                            <textarea id="meal-notes" class="form-textarea" rows="2" placeholder="Ej: Opción vegetariana, sin lactosa..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="submit" form="meal-form" class="btn-primary">
+                        <i class="fas fa-save"></i> Guardar Comida
+                    </button>
+                    <button id="cancel-meal-btn" class="btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para información del cliente -->
+        <div id="client-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-user-edit"></i> Personalizar Plan</h2>
+                    <button id="close-client-modal" class="modal-close-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="modal-body">
+                    <form id="client-form" class="modal-form">
+                        <div class="form-group">
+                            <label for="client-name" class="form-label">
+                                <i class="fas fa-user"></i> Nombre del Cliente
+                            </label>
+                            <input type="text" id="client-name" class="form-input" value="Cliente de Luciana Gala">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="plan-name" class="form-label">
+                                <i class="fas fa-apple-alt"></i> Nombre del Plan
+                            </label>
+                            <input type="text" id="plan-name" class="form-input" value="Plan de Alimentación">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="plan-duration" class="form-label">
+                                <i class="fas fa-clock"></i> Duración del Plan
+                            </label>
+                            <input type="text" id="plan-duration" class="form-input" value="7 días">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="general-notes" class="form-label">
+                                <i class="fas fa-clipboard"></i> Notas Generales
+                            </label>
+                            <textarea id="general-notes" class="form-textarea" rows="3" placeholder="Ej: Beber 2L de agua, evitar alcohol..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="modal-footer">
+                    <button id="confirm-client-btn" class="btn-primary">
+                        <i class="fas fa-check"></i> Generar PDF
+                    </button>
+                    <button id="cancel-client-btn" class="btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista previa del PDF -->
+        <section id="preview-section" class="preview-section hidden">
+            <div class="preview-header">
+                <h2><i class="fas fa-file-pdf"></i> Vista Previa del Plan</h2>
+                <button id="close-preview" class="modal-close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="preview-content">
+                <div id="pdf-preview" class="pdf-preview">
+                    <!-- El contenido se genera dinámicamente -->
+                </div>
+                
+                <div class="preview-actions">
+                    <button id="download-pdf-btn" class="btn-primary">
+                        <i class="fas fa-download"></i> Descargar PDF
+                    </button>
+                    <button id="edit-plan-btn" class="btn-secondary">
+                        <i class="fas fa-edit"></i> Seguir Editando
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Botones de acción fijos -->
+    <div class="bottom-actions">
+        <button id="bottom-preview-btn" class="btn-secondary bottom-btn">
+            <i class="fas fa-eye"></i> Vista Previa
+        </button>
+        <button id="bottom-generate-btn" class="btn-primary bottom-btn">
+            <i class="fas fa-file-pdf"></i> Generar PDF
+        </button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
